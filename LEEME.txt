@@ -1,0 +1,16 @@
+INO strategies — prototipo de revisión
+
+Cómo abrir:
+1. Extrae el ZIP completo.
+2. Abre index.html en un navegador actualizado.
+3. Usa el selector de idioma.
+4. Pulsa "Comenzar" o "Iniciar sesión" para entrar al panel de demostración.
+5. Recorre las secciones del panel desde el menú lateral.
+
+Importante:
+- Es un prototipo front-end para revisar diseño y navegación.
+- No hay cuentas reales, base de datos, pagos, enlaces de afiliado activos ni mensajería real.
+- Los valores del panel son demostrativos.
+- No incluye panel administrativo ni acceso de administrador para colaboradores.
+- La administración real deberá implementarse del lado del servidor con autenticación, roles y permisos.
+- Las imágenes de logos se incluyen como archivos originales, sin editar.
