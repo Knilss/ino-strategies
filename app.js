@@ -203,6 +203,9 @@ async function renderAdminMessages(){
   const {data:convs,error}=await supabase.from("conversations").select("id,user_id,updated_at").order("updated_at",{ascending:false});
   if(error){$("#conversation-list").textContent=error.message;return;}
   const ids=(convs||[]).map(c=>c.user_id);
+  const conversationIds=(convs||[]).map(c=>c.id);
+  const {data:unreadRows}=conversationIds.length?await supabase.from("messages").select("conversation_id").in("conversation_id",conversationIds).is("read_at",null).neq("sender_id",currentUser.id):{data:[]};
+  const unreadCounts=new Map();(unreadRows||[]).forEach(m=>unreadCounts.set(m.conversation_id,(unreadCounts.get(m.conversation_id)||0)+1));
   const {data:profiles}=ids.length?await supabase.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
   $("#conversation-list").innerHTML=(convs||[]).map(c=>{const p=map.get(c.user_id)||{};return `<button class="conversation-item" data-cid="${c.id}"><strong>${esc(p.full_name||"Usuario")} ${unreadCounts.get(c.id)?`<span class="unread">${unreadCounts.get(c.id)} nuevo(s)</span>`:""}</strong><small>${esc(p.email||c.user_id)}</small></button>`;}).join("")||'<p class="muted">Aún no hay conversaciones. Se crearán cuando los usuarios abran mensajería.</p>';
