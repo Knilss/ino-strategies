@@ -289,3 +289,11 @@ drop trigger if exists ino_message_updates_conversation on public.messages;
 create trigger ino_message_updates_conversation
 after insert on public.messages
 for each row execute function public.ino_touch_conversation_on_message();
+
+
+-- Permisos SQL base para el cliente autenticado; RLS sigue decidiendo cada fila.
+grant select, insert, update, delete on public.user_roles to authenticated;
+grant select, insert, update on public.collaborator_access to authenticated;
+grant select, insert, update on public.conversations to authenticated;
+grant select, insert on public.messages to authenticated;
+grant update (read_at) on public.messages to authenticated;
