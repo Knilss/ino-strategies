@@ -213,3 +213,58 @@ grant execute on function public.ino_get_or_create_my_conversation() to authenti
 -- on conflict (user_id) do update set role = 'admin';
 --
 -- No expongas nunca la service_role key en el navegador.
+
+
+-- Cada nuevo registro solicita acceso como colaborador, pero queda pendiente.
+create or replace function public.ino_create_pending_access()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.collaborator_access (user_id, status)
+  values (new.id, 'pending')
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists ino_auth_user_pending_access on auth.users;
+create trigger ino_auth_user_pending_access
+after insert on auth.users
+for each row execute function public.ino_create_pending_access();
+
+-- Compatibilidad para cuentas existentes que aún no tengan solicitud.
+create or replace function public.ino_ensure_my_access()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare current_status text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  insert into public.collaborator_access (user_id, status)
+  values (auth.uid(), 'pending')
+  on conflict (user_id) do nothing;
+
+  select status into current_status
+  from public.collaborator_access
+  where user_id = auth.uid();
+
+  return current_status;
+end;
+$$;
+
+revoke all on function public.ino_ensure_my_access() from public;
+grant execute on function public.ino_ensure_my_access() to authenticated;
+
+-- El administrador puede consultar los perfiles para revisar solicitudes.
+drop policy if exists "Admins can view all profiles" on public.profiles;
+create policy "Admins can view all profiles"
+on public.profiles for select to authenticated
+using ((select public.ino_is_admin()));
