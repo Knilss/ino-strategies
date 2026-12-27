@@ -1,0 +1,3 @@
+# Keep repository and deployment metadata out of public static assets
+README.md
+wrangler.jsonc
