@@ -143,7 +143,7 @@ async function renderUserMessages(){
 async function loadMessages(cid,mode){
   const {data,error}=await supabase.from("messages").select("id,sender_id,body,created_at,read_at").eq("conversation_id",cid).order("created_at",{ascending:true});
   if(error)throw error;
-  $("#message-list").innerHTML=(data||[]).map(m=>`<div class="message ${m.sender_id===currentUser.id?"mine":"theirs"}"><p>${esc(m.body)}</p><small>${new Date(m.created_at).toLocaleString()} ${m.sender_id===currentUser.id?"· Tú":"· INO Admin"}</small></div>`).join("")||'<p class="muted">Aún no hay mensajes. Puedes escribir a INO Admin.</p>';
+  $("#message-list").innerHTML=(data||[]).map(m=>`<div class="message ${m.sender_id===currentUser.id?"mine":"theirs"}"><p>${esc(m.body)}</p><small>${new Date(m.created_at).toLocaleString()} ${m.sender_id===currentUser.id?(mode==="admin"?"· Tú":"· Tú"):(mode==="admin"?"· Colaborador":"· INO Admin")}</small></div>`).join("")||'<p class="muted">Aún no hay mensajes. Puedes escribir a INO Admin.</p>';
   const unread=(data||[]).filter(m=>m.sender_id!==currentUser.id&&!m.read_at).map(m=>m.id);
   if(unread.length) await supabase.from("messages").update({read_at:new Date().toISOString()}).in("id",unread);
   $("#message-list").scrollTop=$("#message-list").scrollHeight;
@@ -205,7 +205,7 @@ async function renderAdminMessages(){
   const ids=(convs||[]).map(c=>c.user_id);
   const {data:profiles}=ids.length?await supabase.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
-  $("#conversation-list").innerHTML=(convs||[]).map(c=>{const p=map.get(c.user_id)||{};return `<button class="conversation-item" data-cid="${c.id}"><strong>${esc(p.full_name||"Usuario")}</strong><small>${esc(p.email||c.user_id)}</small></button>`;}).join("")||'<p class="muted">Aún no hay conversaciones. Se crearán cuando los usuarios abran mensajería.</p>';
+  $("#conversation-list").innerHTML=(convs||[]).map(c=>{const p=map.get(c.user_id)||{};return `<button class="conversation-item" data-cid="${c.id}"><strong>${esc(p.full_name||"Usuario")} ${unreadCounts.get(c.id)?`<span class="unread">${unreadCounts.get(c.id)} nuevo(s)</span>`:""}</strong><small>${esc(p.email||c.user_id)}</small></button>`;}).join("")||'<p class="muted">Aún no hay conversaciones. Se crearán cuando los usuarios abran mensajería.</p>';
   $("#conversation-list").querySelectorAll("[data-cid]").forEach(b=>b.onclick=()=>{activeAdminConversation=b.dataset.cid;const c=convs.find(x=>x.id===activeAdminConversation);const p=map.get(c.user_id)||{};$("#conversation-heading").textContent=p.full_name||p.email||"Conversación";loadAdminConversation(activeAdminConversation);});
 }
 async function loadAdminConversation(cid){
