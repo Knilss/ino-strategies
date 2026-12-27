@@ -268,3 +268,24 @@ drop policy if exists "Admins can view all profiles" on public.profiles;
 create policy "Admins can view all profiles"
 on public.profiles for select to authenticated
 using ((select public.ino_is_admin()));
+
+
+-- Ordena las conversaciones por la actividad del último mensaje.
+create or replace function public.ino_touch_conversation_on_message()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.conversations
+  set updated_at = new.created_at
+  where id = new.conversation_id;
+  return new;
+end;
+$$;
+
+drop trigger if exists ino_message_updates_conversation on public.messages;
+create trigger ino_message_updates_conversation
+after insert on public.messages
+for each row execute function public.ino_touch_conversation_on_message();
