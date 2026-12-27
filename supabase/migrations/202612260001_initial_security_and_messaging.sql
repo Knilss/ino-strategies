@@ -153,22 +153,28 @@ with check (
 );
 
 drop policy if exists "Participants can mark messages read" on public.messages;
-create policy "Participants can mark messages read"
+create policy "Recipients can mark messages read"
 on public.messages for update to authenticated
 using (
-  exists (
+  sender_id <> (select auth.uid())
+  and exists (
     select 1 from public.conversations c
     where c.id = conversation_id
       and (c.user_id = (select auth.uid()) or (select public.ino_is_admin()))
   )
 )
 with check (
-  exists (
+  sender_id <> (select auth.uid())
+  and exists (
     select 1 from public.conversations c
     where c.id = conversation_id
       and (c.user_id = (select auth.uid()) or (select public.ino_is_admin()))
   )
 );
+
+-- Limita las actualizaciones de mensajes exclusivamente al marcador de lectura.
+revoke update on public.messages from authenticated;
+grant update (read_at) on public.messages to authenticated;
 
 -- El usuario autenticado puede solicitar una conversación propia.
 -- No se concede acceso a conversaciones de otros usuarios.
@@ -187,8 +193,11 @@ begin
 
   insert into public.conversations (user_id)
   values (auth.uid())
-  on conflict (user_id) do update set user_id = excluded.user_id
-  returning id into conversation_uuid;
+  on conflict (user_id) do nothing;
+
+  select id into conversation_uuid
+  from public.conversations
+  where user_id = auth.uid();
 
   return conversation_uuid;
 end;
